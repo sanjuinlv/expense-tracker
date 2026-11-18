@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 💰 Expense Tracker
 
-## Getting Started
+A personal expense tracker built with Next.js 16, Tailwind CSS and Supabase.
 
-First, run the development server:
+## Features (step 1)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Email + password login (Supabase Auth); each user only sees their own data (Row Level Security)
+- Add, edit and delete expenses: amount, category, payment method (UPI/Card/Cash/Bank), date, note
+- Expense list grouped by day with daily subtotals and a monthly total
+- Month navigation, category filter and note search
+- Default categories created on sign-up; add, rename, recolor or delete your own
+- Mobile-friendly layout with a floating "+" button
+
+## Setup
+
+1. **Create a Supabase project** at https://supabase.com.
+2. **Create the database tables:** in the Supabase dashboard open **SQL Editor → New query**,
+   paste the contents of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
+   If you already have users from before the Groceries category was added, also run
+   [`supabase/add-groceries-category.sql`](supabase/add-groceries-category.sql) once.
+3. **Add your keys:**
+   ```bash
+   cp .env.local.example .env.local
+   ```
+   Then fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   from **Project Settings → API Keys** (the legacy `anon` key also works).
+4. **Configure email confirmation** (Supabase dashboard → **Authentication**):
+   - Either turn off **Confirm email** under *Sign In / Providers → Email* so you're signed in right after creating your account, or
+   - keep it on and add `http://localhost:3000/auth/callback` under *URL Configuration → Redirect URLs*.
+5. **Run the app:**
+   ```bash
+   npm install
+   npm run dev
+   ```
+   Open http://localhost:3000 and create your account.
+
+> Tip: since this is a personal app, after creating your account you can turn off
+> **Allow new users to sign up** in Supabase (Authentication → Sign In / Providers).
+
+## Project structure
+
+```
+supabase/schema.sql             Tables, Row Level Security policies, default-category trigger
+src/proxy.ts                    Refreshes the Supabase session; redirects signed-out users to /login
+src/lib/supabase/server.ts      Supabase client for Server Components and Server Actions
+src/lib/auth.ts                 requireUser() — used by every page and action that touches data
+src/lib/format.ts               Shared types, ₹ formatting, amount parsing, date helpers
+src/app/login/                  Login / sign-up page and auth actions
+src/app/auth/callback/          Handles email confirmation links
+src/app/(app)/page.tsx          Expense list (month view, filters, totals)
+src/app/(app)/expenses/         Add / edit / delete expense pages and actions
+src/app/(app)/categories/       Category management
+src/components/                 ExpenseForm, ConfirmSubmit
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Amounts are stored as whole paise (`amount_paise`, e.g. ₹450.50 → `45050`) to avoid rounding errors.
