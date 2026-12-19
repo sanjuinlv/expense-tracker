@@ -11,6 +11,28 @@ A personal expense tracker built with Next.js 16, Tailwind CSS and Supabase.
 - Default categories created on sign-up; add, rename, recolor or delete your own
 - Mobile-friendly layout with a floating "+" button
 
+## Features (Phase 2: Insights)
+
+The **Insights** page (`/insights?month=YYYY-MM&range=6|12`) charts your spending:
+
+- Summary cards: spent this month (with a month-end projection), change vs last month, daily average
+  and top category
+- Monthly trend for the last 6 or 12 months, with the projection for the current month, an average line
+  and a table view; click a bar to open that month
+- Spending by category and by payment method; click a category to see its expenses
+- Spending pace: running total for this month against last month
+- Daily-spending calendar; click a day to see its expenses
+- Largest expenses of the month
+
+How the numbers are worked out:
+
+- **Same-period comparison.** For the month in progress, "vs last month" compares days 1 to today with
+  the same days of last month (or all of last month, if it was shorter). Past months compare whole months.
+- **Fixed costs.** Categories marked *Fixed monthly cost* on the Categories page (Rent by default) are left out
+  of the daily average, top category, calendar colours and day comparisons, and counted once in the
+  projection: `fixed spent so far + (other spending ÷ days so far) × days in month`. The projection shows
+  from day 3 of the month.
+
 ## Setup
 
 1. **Create a Supabase project** at https://supabase.com.
@@ -18,6 +40,9 @@ A personal expense tracker built with Next.js 16, Tailwind CSS and Supabase.
    paste the contents of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
    If you already have users from before the Groceries category was added, also run
    [`supabase/add-groceries-category.sql`](supabase/add-groceries-category.sql) once.
+   Then run [`supabase/phase2-insights.sql`](supabase/phase2-insights.sql) the same way: it adds the
+   *Fixed monthly cost* flag to categories (Rent is marked as fixed) and the `monthly_totals` /
+   `monthly_fixed_totals` functions used by the Insights page. It is safe to run more than once.
 3. **Add your keys:**
    ```bash
    cp .env.local.example .env.local
@@ -41,16 +66,20 @@ A personal expense tracker built with Next.js 16, Tailwind CSS and Supabase.
 
 ```
 supabase/schema.sql             Tables, Row Level Security policies, default-category trigger
+supabase/phase2-insights.sql    Fixed-cost flag on categories, monthly totals functions for Insights
 src/proxy.ts                    Refreshes the Supabase session; redirects signed-out users to /login
 src/lib/supabase/server.ts      Supabase client for Server Components and Server Actions
 src/lib/auth.ts                 requireUser() — used by every page and action that touches data
 src/lib/format.ts               Shared types, ₹ formatting, amount parsing, date helpers
+src/lib/insights.ts             Pure calculations for Insights (totals, comparisons, projection, calendar)
 src/app/login/                  Login / sign-up page and auth actions
 src/app/auth/callback/          Handles email confirmation links
 src/app/(app)/page.tsx          Expense list (month view, filters, totals)
 src/app/(app)/expenses/         Add / edit / delete expense pages and actions
 src/app/(app)/categories/       Category management
-src/components/                 ExpenseForm, ConfirmSubmit
+src/app/(app)/insights/         Insights dashboard (loads data, computes figures for the charts)
+src/components/                 ExpenseForm, ConfirmSubmit, NavLinks
+src/components/insights/        Insights cards and hand-drawn SVG charts (no chart library)
 ```
 
 Amounts are stored as whole paise (`amount_paise`, e.g. ₹450.50 → `45050`) to avoid rounding errors.

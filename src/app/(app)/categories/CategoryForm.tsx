@@ -40,6 +40,18 @@ export function CategoryForm({ category }: { category?: Category }) {
         aria-label="Color"
         className="h-10 w-10 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
       />
+      <label
+        className="flex items-center gap-1.5 text-sm text-slate-600"
+        title="Fixed costs (like Rent) are left out of daily averages on the Insights page"
+      >
+        <input
+          name="is_fixed"
+          type="checkbox"
+          defaultChecked={category?.is_fixed ?? false}
+          className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
+        />
+        Fixed monthly cost
+      </label>
       <button type="submit" disabled={pending} className={category ? "btn-secondary" : "btn-primary"}>
         {pending ? "…" : category ? "Save" : "Add"}
       </button>

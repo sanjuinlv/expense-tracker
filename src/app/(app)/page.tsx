@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Change } from "@/components/insights/Change";
 import { requireUser } from "@/lib/auth";
 import {
+  daysInMonth,
   formatDayHeading,
   formatINR,
   formatMonth,
+  formatMonthName,
+  formatMonthShort,
   monthRange,
   shiftMonth,
   todayIST,
   type Category,
   type Expense,
 } from "@/lib/format";
+import { dayOf, sumPaise, upToDay } from "@/lib/insights";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -56,14 +61,37 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
   else if (categoryFilter) query = query.eq("category_id", categoryFilter);
   if (search) query = query.ilike("note", `%${search}%`);
 
-  const [{ data: categories }, { data: expenses, error }] = await Promise.all([
+  const filtered = Boolean(categoryFilter || search);
+  const prevMonth = shiftMonth(month, -1);
+  const prevRange = monthRange(prevMonth);
+
+  const [{ data: categories }, { data: expenses, error }, { data: prevRows }] = await Promise.all([
     supabase.from("categories").select("id, name, icon, color").order("name"),
     query.returns<Expense[]>(),
+    // Previous month, for the "vs last month" line (unfiltered view only).
+    filtered
+      ? Promise.resolve({ data: null })
+      : supabase
+          .from("expenses")
+          .select("amount_paise, date")
+          .gte("date", prevRange.from)
+          .lte("date", prevRange.to)
+          .returns<Pick<Expense, "amount_paise" | "date">[]>(),
   ]);
 
-  const categoryById = new Map((categories ?? []).map((c: Category) => [c.id, c]));
+  const categoryById = new Map((categories ?? []).map((c: Pick<Category, "id" | "name" | "icon" | "color">) => [c.id, c]));
   const total = (expenses ?? []).reduce((sum, e) => sum + e.amount_paise, 0);
-  const filtered = Boolean(categoryFilter || search);
+
+  // Same-period comparison: in the current month, days 1..today against the same days last month.
+  let comparison: { prev: number; label: string } | null = null;
+  if (prevRows && prevRows.length > 0 && month <= today.slice(0, 7)) {
+    const isCurrent = month === today.slice(0, 7);
+    const day = isCurrent ? Math.min(dayOf(today), daysInMonth(prevMonth)) : daysInMonth(prevMonth);
+    comparison = {
+      prev: sumPaise(upToDay(prevRows, day)),
+      label: isCurrent ? `1–${day} ${formatMonthShort(prevMonth)}` : formatMonthName(prevMonth),
+    };
+  }
 
   // Group by date; rows are already sorted newest first.
   const days = new Map<string, Expense[]>();
@@ -98,6 +126,14 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
         <p className="mt-1 text-sm text-slate-500">
           {expenses?.length ?? 0} expense{expenses?.length === 1 ? "" : "s"}
         </p>
+        {comparison && (
+          <p className="mt-1 text-sm text-slate-500">
+            <Change cur={total} prev={comparison.prev} className="font-medium" /> vs {comparison.label} ·{" "}
+            <Link href={`/insights?month=${month}`} className="font-medium text-indigo-600 hover:text-indigo-700">
+              Insights →
+            </Link>
+          </p>
+        )}
       </section>
 
       <form className="flex gap-2" action="/">
@@ -131,7 +167,7 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
         </div>
       ) : (
         [...days].map(([date, items]) => (
-          <section key={date}>
+          <section key={date} id={`day-${date}`} className="scroll-mt-20">
             <div className="mb-2 flex justify-between px-1 text-sm text-slate-500">
               <h2 className="font-medium">{formatDayHeading(date, today)}</h2>
               <span>{formatINR(items.reduce((s, e) => s + e.amount_paise, 0))}</span>

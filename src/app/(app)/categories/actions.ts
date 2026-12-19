@@ -9,11 +9,12 @@ function readCategory(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const icon = String(formData.get("icon") ?? "").trim() || "📦";
   const color = String(formData.get("color") ?? "#64748b");
+  const is_fixed = formData.get("is_fixed") === "on";
 
   if (!name || name.length > 40) return { error: "Name must be 1–40 characters." };
   if ([...icon].length > 4) return { error: "Icon should be a single emoji." };
   if (!/^#[0-9a-f]{6}$/i.test(color)) return { error: "Pick a valid color." };
-  return { values: { name, icon, color } };
+  return { values: { name, icon, color, is_fixed } };
 }
 
 function friendlyError(code: string | undefined, message: string) {
