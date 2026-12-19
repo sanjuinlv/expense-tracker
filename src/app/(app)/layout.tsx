@@ -1,19 +1,25 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import { NavLinks, NavLinksFallback } from "@/components/NavLinks";
+
+// Pages are max-w-2xl by default. A page that renders an element with `data-wide`
+// (the Insights dashboard) widens the header and main to max-w-5xl via :has().
+const WIDTH = "max-w-2xl group-has-[[data-wide]]/app:max-w-5xl";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="group/app flex flex-1 flex-col">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-2xl items-center gap-4 px-4 py-3">
+        <nav aria-label="Main" className={`mx-auto flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${WIDTH}`}>
           <Link href="/" className="mr-auto text-lg font-semibold">
             💰 Expenses
           </Link>
+          <Suspense fallback={<NavLinksFallback />}>
+            <NavLinks />
+          </Suspense>
           <Link href="/expenses/new" className="btn-primary hidden px-3 py-1.5 text-sm sm:inline-flex">
             + Add expense
-          </Link>
-          <Link href="/categories" className="text-sm text-slate-600 hover:text-slate-900">
-            Categories
           </Link>
           <form action={signOut}>
             <button type="submit" className="text-sm text-slate-600 hover:text-slate-900">
@@ -22,7 +28,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </form>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 pb-28">{children}</main>
-    </>
+      <main className={`mx-auto w-full flex-1 px-4 py-6 pb-28 ${WIDTH}`}>{children}</main>
+    </div>
   );
 }

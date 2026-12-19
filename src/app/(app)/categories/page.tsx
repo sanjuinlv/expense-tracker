@@ -15,6 +15,11 @@ export default function CategoriesPage() {
         <CategoryForm />
       </section>
 
+      <p className="text-sm text-slate-500">
+        Tick <strong className="font-medium">Fixed monthly cost</strong> for regular bills like Rent: Insights leaves
+        them out of the daily average, top category and calendar, and counts them once in the month&apos;s projection.
+      </p>
+
       <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
         <CategoryList />
       </Suspense>
@@ -26,7 +31,7 @@ async function CategoryList() {
   const { supabase } = await requireUser();
   const { data: categories, error } = await supabase
     .from("categories")
-    .select("id, name, icon, color")
+    .select("id, name, icon, color, is_fixed")
     .order("name")
     .returns<Category[]>();
 

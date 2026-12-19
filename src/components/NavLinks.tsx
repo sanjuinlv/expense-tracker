@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const LINKS = [
+  { href: "/", label: "Expenses", narrowHidden: true },
+  { href: "/insights", label: "Insights" },
+  { href: "/categories", label: "Categories" },
+];
+
+function isActive(pathname: string | null, href: string) {
+  if (!pathname) return false;
+  if (href === "/") return pathname === "/" || pathname.startsWith("/expenses");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Main navigation with the current page highlighted. usePathname() suspends while
+ * prerendering routes with unknown params (e.g. /expenses/[id]), so the layout renders
+ * this inside <Suspense> with <NavLinksFallback> as the fallback.
+ */
+export function NavLinks() {
+  return <Links pathname={usePathname()} />;
+}
+
+export function NavLinksFallback() {
+  return <Links pathname={null} />;
+}
+
+function Links({ pathname }: { pathname: string | null }) {
+  return LINKS.map(({ href, label, narrowHidden }) => {
+    const active = isActive(pathname, href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={`${narrowHidden ? "hidden sm:inline " : ""}border-b-2 pb-0.5 text-sm ${
+          active
+            ? "border-indigo-600 font-semibold text-indigo-600"
+            : "border-transparent text-slate-600 hover:text-slate-900"
+        }`}
+      >
+        {label}
+      </Link>
+    );
+  });
+}
