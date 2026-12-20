@@ -15,6 +15,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Expense Tracker",
   description: "Personal expense tracker",
+  // Full-screen launch and home-screen title when added from Safari on iPhone.
+  appleWebApp: {
+    capable: true,
+    title: "Expenses",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
