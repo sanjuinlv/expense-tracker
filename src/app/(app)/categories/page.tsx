@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { ManageTabs } from "@/components/ManageTabs";
 import { requireUser } from "@/lib/auth";
 import type { Category } from "@/lib/format";
 import { deleteCategory } from "./actions";
@@ -8,7 +9,10 @@ import { CategoryForm } from "./CategoryForm";
 export default function CategoriesPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Categories</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Categories</h1>
+        <ManageTabs current="/categories" />
+      </div>
 
       <section className="card p-4">
         <h2 className="mb-3 text-sm font-medium text-slate-600">Add a category</h2>

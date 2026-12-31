@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { requireUser } from "@/lib/auth";
-import { todayIST, type Category } from "@/lib/format";
+import { todayIST, type Category, type Person } from "@/lib/format";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -25,15 +25,15 @@ export default function NewExpensePage({ searchParams }: { searchParams: SearchP
 async function NewExpenseForm({ searchParams }: { searchParams: SearchParams }) {
   const { date } = await searchParams;
   const { supabase } = await requireUser();
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name, icon, color")
-    .order("name")
-    .returns<Category[]>();
+  const [{ data: categories }, { data: people }] = await Promise.all([
+    supabase.from("categories").select("id, name, icon, color").order("name").returns<Category[]>(),
+    supabase.from("people").select("id, name").order("sort_order").order("created_at").returns<Person[]>(),
+  ]);
 
   return (
     <ExpenseForm
       categories={categories ?? []}
+      people={people ?? []}
       defaultDate={typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayIST()}
     />
   );

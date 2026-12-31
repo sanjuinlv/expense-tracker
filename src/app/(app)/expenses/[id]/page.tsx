@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { requireUser } from "@/lib/auth";
-import { todayIST, type Category, type Expense } from "@/lib/format";
+import { todayIST, type Category, type Expense, type Person } from "@/lib/format";
 import { deleteExpense } from "../actions";
 
 export default function EditExpensePage({ params }: PageProps<"/expenses/[id]">) {
@@ -27,19 +27,20 @@ async function EditExpense({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await requireUser();
 
-  const [{ data: expense }, { data: categories }] = await Promise.all([
+  const [{ data: expense }, { data: categories }, { data: people }] = await Promise.all([
     supabase
       .from("expenses")
-      .select("id, amount_paise, date, category_id, payment_method, note")
+      .select("id, amount_paise, date, category_id, person_id, payment_method, note")
       .eq("id", id)
       .maybeSingle<Expense>(),
     supabase.from("categories").select("id, name, icon, color").order("name").returns<Category[]>(),
+    supabase.from("people").select("id, name").order("sort_order").order("created_at").returns<Person[]>(),
   ]);
   if (!expense) notFound();
 
   return (
     <>
-      <ExpenseForm categories={categories ?? []} expense={expense} defaultDate={todayIST()} />
+      <ExpenseForm categories={categories ?? []} people={people ?? []} expense={expense} defaultDate={todayIST()} />
       <form action={deleteExpense} className="border-t border-slate-200 pt-6">
         <input type="hidden" name="id" value={expense.id} />
         <input type="hidden" name="month" value={expense.date.slice(0, 7)} />
