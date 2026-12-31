@@ -52,8 +52,7 @@ const PERSON_COLORS = ["#4F46E5", "#0F766E", "#F59E0B", "#DB2777", "#0EA5E9", "#
 
 export default function InsightsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    // data-wide tells the (app) layout to use the wider max-w-5xl container.
-    <div data-wide className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <Suspense fallback={<p className="py-12 text-center text-slate-400">Loading…</p>}>
         <Insights searchParams={searchParams} />
       </Suspense>

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+// `wide` pages use the wider container: their link gets `data-wide` while active (see the (app) layout).
 const LINKS = [
   { href: "/", label: "Expenses", narrowHidden: true },
-  { href: "/insights", label: "Insights" },
+  { href: "/insights", label: "Insights", wide: true },
   { href: "/categories", label: "Categories" },
 ];
 
@@ -31,13 +32,14 @@ export function NavLinksFallback() {
 }
 
 function Links({ pathname }: { pathname: string | null }) {
-  return LINKS.map(({ href, label, narrowHidden }) => {
+  return LINKS.map(({ href, label, narrowHidden, wide }) => {
     const active = isActive(pathname, href);
     return (
       <Link
         key={href}
         href={href}
         aria-current={active ? "page" : undefined}
+        data-wide={wide && active ? "" : undefined}
         className={`${narrowHidden ? "hidden sm:inline " : ""}border-b-2 pb-0.5 text-sm ${
           active
             ? "border-indigo-600 font-semibold text-indigo-600"

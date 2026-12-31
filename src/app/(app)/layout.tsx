@@ -3,8 +3,10 @@ import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
 import { NavLinks, NavLinksFallback } from "@/components/NavLinks";
 
-// Pages are max-w-2xl by default. A page that renders an element with `data-wide`
-// (the Insights dashboard) widens the header and main to max-w-5xl via :has().
+// Pages are max-w-2xl by default. While a wide page (Insights) is open, its link in NavLinks
+// has `data-wide`, which widens the header and main to max-w-5xl via :has(). Don't put the
+// marker on the page itself: Next.js keeps visited pages in the DOM, hidden, so it would
+// stay in effect after leaving.
 const WIDTH = "max-w-2xl group-has-[[data-wide]]/app:max-w-5xl";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
