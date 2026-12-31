@@ -10,11 +10,18 @@ export type Category = {
   is_fixed: boolean;
 };
 
+export type Person = {
+  id: string;
+  name: string;
+};
+
 export type Expense = {
   id: string;
   amount_paise: number;
   date: string;
   category_id: string | null;
+  /** Who the expense was for; null = Unassigned. */
+  person_id: string | null;
   payment_method: PaymentMethod;
   note: string;
 };

@@ -14,6 +14,7 @@ import {
   todayIST,
   type Category,
   type Expense,
+  type Person,
 } from "@/lib/format";
 import { dayOf, sumPaise, upToDay } from "@/lib/insights";
 
@@ -47,26 +48,30 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
   const today = todayIST();
   const month = /^\d{4}-\d{2}$/.test(param(params.month)) ? param(params.month) : today.slice(0, 7);
   const categoryFilter = param(params.category);
+  const personFilter = param(params.person);
   const search = param(params.q).trim();
   const { from, to } = monthRange(month);
 
   let query = supabase
     .from("expenses")
-    .select("id, amount_paise, date, category_id, payment_method, note")
+    .select("id, amount_paise, date, category_id, person_id, payment_method, note")
     .gte("date", from)
     .lte("date", to)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
   if (categoryFilter === "none") query = query.is("category_id", null);
   else if (categoryFilter) query = query.eq("category_id", categoryFilter);
+  if (personFilter === "none") query = query.is("person_id", null);
+  else if (personFilter) query = query.eq("person_id", personFilter);
   if (search) query = query.ilike("note", `%${search}%`);
 
-  const filtered = Boolean(categoryFilter || search);
+  const filtered = Boolean(categoryFilter || personFilter || search);
   const prevMonth = shiftMonth(month, -1);
   const prevRange = monthRange(prevMonth);
 
-  const [{ data: categories }, { data: expenses, error }, { data: prevRows }] = await Promise.all([
+  const [{ data: categories }, { data: people }, { data: expenses, error }, { data: prevRows }] = await Promise.all([
     supabase.from("categories").select("id, name, icon, color").order("name"),
+    supabase.from("people").select("id, name").order("sort_order").order("created_at").returns<Person[]>(),
     query.returns<Expense[]>(),
     // Previous month, for the "vs last month" line (unfiltered view only).
     filtered
@@ -80,6 +85,7 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
   ]);
 
   const categoryById = new Map((categories ?? []).map((c: Pick<Category, "id" | "name" | "icon" | "color">) => [c.id, c]));
+  const personName = new Map((people ?? []).map((p) => [p.id, p.name]));
   const total = (expenses ?? []).reduce((sum, e) => sum + e.amount_paise, 0);
 
   // Same-period comparison: in the current month, days 1..today against the same days last month.
@@ -102,6 +108,7 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
   const monthHref = (m: string) => {
     const qs = new URLSearchParams({ month: m });
     if (categoryFilter) qs.set("category", categoryFilter);
+    if (personFilter) qs.set("person", personFilter);
     if (search) qs.set("q", search);
     return `/?${qs}`;
   };
@@ -136,9 +143,15 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
         )}
       </section>
 
-      <form className="flex gap-2" action="/">
+      {/* Phone: the two filters on one line, search and Go below. Wider: all on one line. */}
+      <form className="flex flex-wrap gap-2" action="/">
         <input type="hidden" name="month" value={month} />
-        <select name="category" defaultValue={categoryFilter} className="input w-40 shrink-0">
+        <select
+          name="category"
+          aria-label="Category"
+          defaultValue={categoryFilter}
+          className="input min-w-0 grow basis-[40%] sm:w-40 sm:flex-none"
+        >
           <option value="">All categories</option>
           {(categories ?? []).map((c) => (
             <option key={c.id} value={c.id}>
@@ -147,7 +160,27 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
           ))}
           <option value="none">Uncategorized</option>
         </select>
-        <input name="q" type="search" placeholder="Search notes" defaultValue={search} className="input" />
+        <select
+          name="person"
+          aria-label="Spent for"
+          defaultValue={personFilter}
+          className="input min-w-0 grow basis-[40%] sm:w-40 sm:flex-none"
+        >
+          <option value="">Everyone</option>
+          {(people ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+          <option value="none">Unassigned</option>
+        </select>
+        <input
+          name="q"
+          type="search"
+          placeholder="Search notes"
+          defaultValue={search}
+          className="input min-w-0 grow basis-[60%] sm:basis-0"
+        />
         <button type="submit" className="btn-secondary">
           Go
         </button>
@@ -186,8 +219,9 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{e.note || c?.name || "Uncategorized"}</span>
-                        <span className="block text-sm text-slate-500">
-                          {c?.name ?? "Uncategorized"} · {e.payment_method}
+                        <span className="block truncate text-sm text-slate-500">
+                          {c?.name ?? "Uncategorized"} ·{" "}
+                          {(e.person_id && personName.get(e.person_id)) || "Unassigned"} · {e.payment_method}
                         </span>
                       </span>
                       <span className="font-semibold">{formatINR(e.amount_paise)}</span>

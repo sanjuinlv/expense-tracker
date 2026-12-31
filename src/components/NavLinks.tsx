@@ -12,6 +12,8 @@ const LINKS = [
 function isActive(pathname: string | null, href: string) {
   if (!pathname) return false;
   if (href === "/") return pathname === "/" || pathname.startsWith("/expenses");
+  // People is reached through the switch on the Categories page.
+  if (href === "/categories" && pathname === "/people") return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

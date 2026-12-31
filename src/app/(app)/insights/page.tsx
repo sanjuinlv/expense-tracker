@@ -7,6 +7,7 @@ import { LargestExpenses } from "@/components/insights/LargestExpenses";
 import { MonthlyTrend, type TrendBar } from "@/components/insights/MonthlyTrend";
 import { PaidBy } from "@/components/insights/PaidBy";
 import { SpendingPace } from "@/components/insights/SpendingPace";
+import { SpentFor, type SpentForRow } from "@/components/insights/SpentFor";
 import { requireUser } from "@/lib/auth";
 import {
   daysInMonth,
@@ -18,10 +19,12 @@ import {
   todayIST,
   type Category,
   type Expense,
+  type Person,
 } from "@/lib/format";
 import {
   byCategory,
   byPaymentMethod,
+  byPerson,
   calendarLevel,
   cumulative,
   dailyTotals,
@@ -43,6 +46,9 @@ type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 const ROW_LIMIT = 1000;
 
 const UNCATEGORIZED = { name: "Uncategorized", icon: "❔", color: "#94a3b8" };
+
+/** Assigned to people in their display order, so a person keeps their colour from month to month. */
+const PERSON_COLORS = ["#4F46E5", "#0F766E", "#F59E0B", "#DB2777", "#0EA5E9", "#7C2D12", "#A5B4FC", "#65A30D", "#9333EA", "#475569"];
 
 export default function InsightsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -77,7 +83,7 @@ async function Insights({ searchParams }: { searchParams: SearchParams }) {
     const { from, to } = monthRange(m);
     return supabase
       .from("expenses")
-      .select("id, amount_paise, date, category_id, payment_method, note", { count: "exact" })
+      .select("id, amount_paise, date, category_id, person_id, payment_method, note", { count: "exact" })
       .gte("date", from)
       .lte("date", to)
       .order("date")
@@ -85,8 +91,9 @@ async function Insights({ searchParams }: { searchParams: SearchParams }) {
       .returns<Expense[]>();
   };
 
-  const [categoriesRes, curRes, prevRes, totalsRes, fixedRes] = await Promise.all([
+  const [categoriesRes, peopleRes, curRes, prevRes, totalsRes, fixedRes] = await Promise.all([
     supabase.from("categories").select("id, name, icon, color, is_fixed").order("name").returns<Category[]>(),
+    supabase.from("people").select("id, name").order("sort_order").order("created_at").returns<Person[]>(),
     expensesIn(month),
     expensesIn(prevMonth),
     supabase.rpc("monthly_totals", {
@@ -101,13 +108,14 @@ async function Insights({ searchParams }: { searchParams: SearchParams }) {
       : Promise.resolve({ data: [], error: null }),
   ]);
 
-  const error = categoriesRes.error ?? curRes.error ?? prevRes.error ?? totalsRes.error ?? fixedRes.error;
+  const error = categoriesRes.error ?? peopleRes.error ?? curRes.error ?? prevRes.error ?? totalsRes.error ?? fixedRes.error;
   if (error) {
     return (
       <div className="card p-6 text-sm text-red-600">
         <p>Could not load insights: {error.message}</p>
         <p className="mt-2 text-slate-600">
-          If this is a new setup, run <code>supabase/phase2-insights.sql</code> in the Supabase SQL editor (see the README).
+          If this is a new setup, run <code>supabase/phase2-insights.sql</code> and{" "}
+          <code>supabase/add-people.sql</code> in the Supabase SQL editor (see the README).
         </p>
       </div>
     );
@@ -152,6 +160,14 @@ async function Insights({ searchParams }: { searchParams: SearchParams }) {
     return { id: c.categoryId, name, icon, color, total: c.total, prev: c.prev, share: c.share };
   });
   const top = catTotals.find((c) => c.categoryId === null || !fixedIds.has(c.categoryId));
+
+  const people = peopleRes.data ?? [];
+  const spentForRows: SpentForRow[] = byPerson(rows).map(({ personId, ...t }) => {
+    const i = people.findIndex((p) => p.id === personId);
+    return i < 0
+      ? { id: null, name: "Unassigned", color: "#94a3b8", ...t }
+      : { id: personId, name: people[i].name, color: PERSON_COLORS[i % PERSON_COLORS.length], ...t };
+  });
 
   // ---- Trend ----------------------------------------------------------------
   const filled = fillMonths(
@@ -319,6 +335,8 @@ async function Insights({ searchParams }: { searchParams: SearchParams }) {
         />
         <PaidBy methods={byPaymentMethod(rows)} monthName={monthName} />
       </div>
+
+      <SpentFor rows={spentForRows} month={month} monthName={monthName} />
 
       <div className="flex flex-wrap items-start gap-4">
         <DailyCalendar

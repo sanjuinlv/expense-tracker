@@ -5,7 +5,7 @@
  */
 import { daysInMonth, PAYMENT_METHODS, shiftMonth, type Expense, type PaymentMethod } from "./format";
 
-export type Row = Pick<Expense, "amount_paise" | "date" | "category_id" | "payment_method">;
+export type Row = Pick<Expense, "amount_paise" | "date" | "category_id" | "person_id" | "payment_method">;
 
 /** Day of the month (1–31) of a YYYY-MM-DD date. */
 export function dayOf(date: string) {
@@ -110,6 +110,21 @@ export function byPaymentMethod(rows: Row[]): MethodTotal[] {
     return { method, total, count: mine.length, share: all > 0 ? total / all : 0 };
   })
     .filter((m) => m.total > 0)
+    .sort((a, b) => b.total - a.total);
+}
+
+export type PersonTotal = { personId: string | null; total: number; count: number; share: number };
+
+/** Totals per person (null = unassigned), largest first. */
+export function byPerson(rows: Row[]): PersonTotal[] {
+  const totals = new Map<string | null, { total: number; count: number }>();
+  for (const r of rows) {
+    const t = totals.get(r.person_id) ?? { total: 0, count: 0 };
+    totals.set(r.person_id, { total: t.total + r.amount_paise, count: t.count + 1 });
+  }
+  const all = sumPaise(rows);
+  return [...totals]
+    .map(([personId, t]) => ({ personId, ...t, share: all > 0 ? t.total / all : 0 }))
     .sort((a, b) => b.total - a.total);
 }
 
