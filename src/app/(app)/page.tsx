@@ -150,7 +150,7 @@ async function ExpenseList({ searchParams }: { searchParams: SearchParams }) {
           name="category"
           aria-label="Category"
           defaultValue={categoryFilter}
-          className="input min-w-0 grow basis-[40%] sm:w-40 sm:flex-none"
+          className="input min-w-0 grow basis-[40%] sm:w-46 sm:flex-none"
         >
           <option value="">All categories</option>
           {(categories ?? []).map((c) => (
